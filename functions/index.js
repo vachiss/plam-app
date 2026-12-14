@@ -199,7 +199,7 @@ async function leerFicha(id) {
   nombre = nombre.split(/\s[|–-]\s/)[0].trim();
   let foto = meta(html, "og:image");
   if (foto && foto.startsWith("/")) foto = WEB + foto;
-  const estado = ((tx.match(/Estado:\s*(.+?)(?=\s+(?:Situaci[oó]n|Sexo|Edad|Tama[nñ]o|Raza|Etapa|Especie|Castrad)|$)/i) || [])[1] || "").slice(0, 80);
+  const estado = ((tx.match(/Estado:\s*(.+?)(?=\s+(?:Situaci[oó]n|Sexo|G[eé]nero|Edad|Tama[nñ]o|Raza|Etapa|Especie|Castrad)|$)/i) || [])[1] || "").slice(0, 80);
   const sexo = (tx.match(/\b(Hembra|Macho)\b/i) || [])[1] || "";
   const etapa = (tx.match(/\b(Cachorro|Joven|Adulto)\b/i) || [])[1] || "";
   const cap = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : "";
