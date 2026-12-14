@@ -415,7 +415,7 @@ function formIns(i){
 /* ---------- PLATA (solo administrativas) ---------- */
 function saldo(c){return (+c.inicial||0)+movs.filter(m=>m.cuenta===c.id).reduce((s,m)=>s+(m.tipo==='ingreso'?1:-1)*(+m.monto||0),0)}
 function renderPlata(){
-  if(!canEdit){$('#plata').innerHTML='<p class="empty">Esta sección es solo para quienes manejan la plata.</p>';return}
+  if(!canEdit){$('#plata').innerHTML='<p class="empty">Contabilidad es solo para las administradoras.</p>';return}
   const tot=cuentas.reduce((s,c)=>s+saldo(c),0);
   const mm=movs.filter(m=>String(m.fecha).slice(0,7)===mes);
   const ing=mm.filter(m=>m.tipo==='ingreso').reduce((s,m)=>s+(+m.monto||0),0),gas=mm.filter(m=>m.tipo==='pago').reduce((s,m)=>s+(+m.monto||0),0);

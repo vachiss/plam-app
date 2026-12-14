@@ -170,7 +170,7 @@ async function boot(u) {
     try { configurada = (await getDoc(doc(fs, "config", "setup"))).exists(); } catch (e) {}
     if (!configurada) {
       authScreen(`<div class="authbox">${LOGO}<h1>Configuración inicial</h1>
-        <p>Sos la primera persona en entrar a la app de PLAM. Vas a quedar como <strong>administradora</strong>: vas a aprobar a las demás integrantes y manejar la Plata.</p>
+        <p>Sos la primera persona en entrar a la app de PLAM. Vas a quedar como <strong>administradora</strong>: vas a aprobar a las demás integrantes y manejar Contabilidad.</p>
         <div class="acts"><button class="btn" data-auth="primera">Soy la administradora, empezar</button><button class="btn ghost" data-auth="salir">Salir</button></div><p id="authMsg" class="note"></p></div>`);
       return;
     }
@@ -254,7 +254,7 @@ function abrirEquipo() {
     if (!$("#menu").classList.contains("on")) { unsubEq(); unsubEq = null; return; }
     const l = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.activo - b.activo) || String(a.nombre).localeCompare(String(b.nombre)));
     modal(`<div class="head"><h2>👥 Equipo</h2><button class="close" data-m="cerrar" aria-label="Cerrar">✕</button></div>
-      <p class="note">Las nuevas aparecen arriba como pendientes. Las <strong>administradoras</strong> manejan la Plata, verifican colaboraciones y aprueban integrantes.</p>
+      <p class="note">Las nuevas aparecen arriba como pendientes. Las <strong>administradoras</strong> manejan Contabilidad, verifican colaboraciones y aprueban integrantes.</p>
       <div class="list">${l.map(m => `<div class="item" style="grid-template-columns:minmax(0,1fr)"><div><strong>${esc(m.nombre)}</strong> ${m.activo ? "" : '<span class="pill" style="background:var(--red)">Pendiente</span>'} ${m.rol === "admin" ? '<span class="pill" style="background:#7a3d96">Administradora</span>' : ""}<br><span class="note">${esc(m.email)}</span>
         ${m.id === auth.currentUser.uid ? '<p class="note">(Sos vos)</p>' : `<div class="acts" style="margin:6px 0 0">${m.activo ? `<button class="btn ghost" data-m="act" data-v="0" data-uid="${esc(m.id)}">Quitar acceso</button>` : `<button class="btn okb" data-m="act" data-v="1" data-uid="${esc(m.id)}">Aprobar</button>`}
         ${m.rol === "admin" ? `<button class="btn ghost" data-m="rol" data-v="integrante" data-uid="${esc(m.id)}">Pasar a integrante</button>` : `<button class="btn ghost" data-m="rol" data-v="admin" data-uid="${esc(m.id)}">Hacer administradora</button>`}</div>`}</div></div>`).join("")}</div>`);
