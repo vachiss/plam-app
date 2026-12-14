@@ -153,8 +153,8 @@ exports.alCrearColab = onDocumentCreated("colab/{id}", async ev => {
   const dest = ms.filter(m => m.rol === "admin" && m.id !== d.a && quiere(m, "colab")).map(m => m.id);
   const quien = (ms.find(m => m.id === d.a) || {}).nombre || "";
   await enviar(dest, {
-    title: `💚 Comprobante para verificar: ${money(d.monto)}`,
-    body: `${d.donante || "Donante sin nombre"} · ${d.medio || ""}${quien ? " · subió " + quien : ""}`,
+    title: d.monto ? `💚 Comprobante para verificar: ${money(d.monto)}` : "💚 Nuevo comprobante para verificar",
+    body: `${d.donante || "Comprobante nuevo"}${quien ? " · subió " + quien : ""}`,
     hash: `colab=${ev.params.id}`, tag: "colab-" + ev.params.id
   });
 });

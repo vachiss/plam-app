@@ -298,19 +298,20 @@ function verSeg(id){
 /* ---------- COLABORACIONES (comprobantes de donaciones) ---------- */
 const MEDIOS=['Transferencia bancaria','Mercado Pago','Abitab / Redpagos','Depósito','Efectivo','Otro'];
 const CEST={pendiente:{l:'Por verificar',c:'#b5651d'},verificado:{l:'Verificado 👍',c:'#227a4a'},noaparece:{l:'No aparece en la cuenta',c:'#c2361b'}};
-let colabs=[],cfiltro='pendiente',cq='';
+let colabs=[],cfiltro='pendiente',cq='',destinos=[];
+const destNom=id=>(destinos.find(d=>d.id===id)||{}).nombre||'';
 function renderColab(){
   const n={todas:colabs.length};Object.keys(CEST).forEach(k=>n[k]=colabs.filter(x=>(x.estado||'pendiente')===k).length);
   const pend=colabs.filter(x=>(x.estado||'pendiente')==='pendiente'),mesV=colabs.filter(x=>x.estado==='verificado'&&String(x.fecha).slice(0,7)===today().slice(0,7));
-  $('#csum').innerHTML=`<div class="kpis"><div class="kpi">Por verificar<b style="color:#b5651d">${pend.length} · ${money(pend.reduce((s,x)=>s+(+x.monto||0),0))}</b></div><div class="kpi">Verificado este mes<b style="color:var(--ok)">${money(mesV.reduce((s,x)=>s+(+x.monto||0),0))}</b></div></div>`;
-  $('#cchips').innerHTML=[['pendiente','Por verificar'],['verificado','Verificadas'],['noaparece','No aparecen'],['todas','Todas']].map(([k,l])=>`<button class="chip ${k==='pendiente'&&n[k]?'alert':''}" data-cf="${k}" aria-pressed="${cfiltro===k}">${esc(l)}<b>${n[k]||0}</b></button>`).join('');
+  $('#csum').innerHTML=`<div class="kpis"><div class="kpi">Por verificar<b style="color:#b5651d">${pend.length} comprobante${pend.length===1?'':'s'}</b></div><div class="kpi">Verificado este mes<b style="color:var(--ok)">${money(mesV.reduce((s,x)=>s+(+x.monto||0),0))}</b></div></div>`;
+  $('#cchips').innerHTML=[['pendiente','Por verificar'],...destinos.map(d=>['d:'+d.id,'Por verificar en '+d.nombre]),['verificado','Verificadas'],['noaparece','No aparecen'],['todas','Todas']].map(([k,l])=>{const c=k.startsWith('d:')?pend.filter(x=>x.destino===k.slice(2)).length:n[k];return`<button class="chip ${k==='pendiente'&&c?'alert':''}" data-cf="${esc(k)}" aria-pressed="${cfiltro===k}">${esc(l)}<b>${c||0}</b></button>`}).join('')+(canEdit?'<button class="chip" data-act="destinos">⚙️ Cuentas</button>':'');
   const s=cq.trim().toLowerCase();
-  let r=colabs.filter(x=>cfiltro==='todas'||(x.estado||'pendiente')===cfiltro);
+  let r=colabs.filter(x=>cfiltro==='todas'||(cfiltro.startsWith('d:')?x.destino===cfiltro.slice(2)&&(x.estado||'pendiente')==='pendiente':(x.estado||'pendiente')===cfiltro));
   if(s)r=r.filter(x=>[x.donante,x.medio,x.nota,x.monto,who(x.a,x.aName)].join(' ').toLowerCase().includes(s));
   r.sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha))||(b.t||0)-(a.t||0));
   $('#clist').innerHTML=r.length?r.map(x=>{const e=CEST[x.estado||'pendiente'],c=x.caso&&casos.find(k=>k.id===x.caso);return`<button class="case" data-act="verColab" data-id="${esc(x.id)}">
     ${img((x.fotos||[])[0],'ph')}
-    <div><h3>${money(x.monto)}</h3><div class="meta">${esc(x.donante||'Donante sin nombre')} · ${esc(fdate(x.fecha))}${x.medio?' · '+esc(x.medio):''}${c?' · para '+esc(c.nombre||''):''}</div>
+    <div><h3>${x.monto?money(x.monto):'Comprobante'}${x.destino?' → '+esc(destNom(x.destino)):''}</h3><div class="meta">${esc(x.donante||'Donante sin nombre')} · ${esc(fdate(x.fecha))}${x.medio?' · '+esc(x.medio):''}${c?' · para '+esc(c.nombre||''):''}</div>
     <span class="pill" style="background:${e.c}">${esc(e.l)}</span>
     <div class="upd">Subió ${esc(who(x.a,x.aName))}, ${esc(ago(x.t))}${x.estado==='verificado'?' · verificó '+esc(who(x.vA,x.vName)):''}</div></div></button>`}).join('')
     :`<p class="empty">${colabs.length?'No hay colaboraciones con ese filtro.':'Todavía no hay comprobantes. Tocá “+ Comprobante” para subir el primero.'}</p>`;
@@ -320,22 +321,28 @@ function formColab(){
   sheet(`<div class="head"><h2>Nuevo comprobante</h2><button class="close" data-act="cerrar" type="button" aria-label="Cerrar">✕</button></div>
   <form class="f" id="fColab">
    ${assets?'<label>Comprobante (foto o captura) — obligatorio<input type="file" name="fotos" accept="image/*,application/pdf" multiple required></label>':'<p class="note">Para subir comprobantes necesitás permiso de colaboradora.</p>'}
-   <div class="two"><label>Monto ($)<input name="monto" type="number" min="0" step="any" required inputmode="decimal"></label>
-   <label>Fecha del pago<input name="fecha" type="date" required value="${today()}" max="${today()}"></label></div>
-   <div class="two"><label>¿Quién donó?<input name="donante" placeholder="Nombre o usuario de Instagram"></label>
-   <label>Medio<select name="medio">${opts(MEDIOS,'Transferencia bancaria')}</select></label></div>
-   ${casoSel('','¿Para algún animal en particular? (opcional)')}
-   <label>Nota<textarea name="nota" placeholder="Ej.: donó para la castración de Tita"></textarea></label>
+   <fieldset style="border:0;padding:0;margin:0"><legend style="font-weight:600;font-size:14px;margin-bottom:6px">¿A qué cuenta llegó? — obligatorio</legend>
+    ${destinos.length?`<div class="seg">${destinos.map((d,i)=>`<label><input type="radio" name="destino" value="${esc(d.id)}" required ${i===0?'':''}> ${esc(d.nombre)}</label>`).join('')}</div>`:'<p class="note">Todavía no hay cuentas de destino cargadas. Pedile a una administradora que las agregue.</p>'}</fieldset>
+   <details><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Más datos (opcional)</summary>
+    <div class="f" style="margin-top:8px">
+     <div class="two"><label>Monto ($)<input name="monto" type="number" min="0" step="any" inputmode="decimal"></label>
+     <label>Fecha del pago<input name="fecha" type="date" value="${today()}" max="${today()}"></label></div>
+     <label>¿Quién donó?<input name="donante" placeholder="Nombre o usuario de Instagram"></label>
+     ${casoSel('','¿Para algún animal en particular?')}
+     <label>Nota<textarea name="nota" placeholder="Ej.: donó para la castración de Tita"></textarea></label>
+    </div></details>
    <button class="btn" type="submit">Subir comprobante</button></form>`,'form');
 }
 function verColab(id){
   const x=colabs.find(k=>k.id===id);if(!x){closeSheet();return}openId=id;const e=CEST[x.estado||'pendiente'],c=x.caso&&casos.find(k=>k.id===x.caso),pend=(x.estado||'pendiente')==='pendiente';
-  sheet(`<div class="head"><h2>${money(x.monto)}</h2><button class="close" data-act="cerrar" aria-label="Cerrar">✕</button></div>
+  sheet(`<div class="head"><h2>${x.monto?money(x.monto):'Comprobante'}</h2><button class="close" data-act="cerrar" aria-label="Cerrar">✕</button></div>
   <span class="pill" style="background:${e.c}">${esc(e.l)}</span>
   ${(x.fotos||[]).filter(f=>src(f)).length?`<div class="shots">${x.fotos.filter(f=>src(f)).map(f=>`<a href="${esc(src(f))}" target="_blank" rel="noopener" style="width:110px;height:110px"><img src="${esc(src(f))}" alt="Comprobante"></a>`).join('')}</div><p class="note">Tocá el comprobante para verlo grande.</p>`:''}
-  <dl class="facts">${[['Donante',x.donante],['Fecha del pago',fdate(x.fecha)],['Medio',x.medio],['Para',c&&c.nombre],['Nota',x.nota],['Subió',who(x.a,x.aName)+', '+ago(x.t)],['Verificó',x.vA||x.vName?who(x.vA,x.vName)+', '+ago(x.vT):''],['Comentario',x.vNota]].filter(k=>k[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+  <dl class="facts">${[['Llegó a',destNom(x.destino)],['Donante',x.donante],['Fecha del pago',fdate(x.fecha)],['Medio',x.medio],['Para',c&&c.nombre],['Nota',x.nota],['Subió',who(x.a,x.aName)+', '+ago(x.t)],['Verificó',x.vA||x.vName?who(x.vA,x.vName)+', '+ago(x.vT):''],['Comentario',x.vNota]].filter(k=>k[1]).map(([k,v])=>`<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
   ${canEdit&&pend?`<h2 class="sec">¿Está en la cuenta?</h2>
    <form class="f" id="fVerif">
+    <div class="two"><label>Monto ($)<input name="monto" type="number" min="0" step="any" inputmode="decimal" value="${esc(x.monto||'')}" required></label>
+    <label>Donante<input name="donante" value="${esc(x.donante||'')}"></label></div>
     ${cuentas.length?`<label>¿En qué cuenta entró?<select name="cuenta">${cuentas.map(k=>`<option value="${esc(k.id)}">${esc(k.nombre)}</option>`).join('')}</select></label>
     <label class="tog"><input type="checkbox" name="ingreso" checked> Registrarlo también como ingreso en Plata</label>`:'<p class="note">Si cargás las cuentas en Plata, al verificar se puede registrar el ingreso solo.</p>'}
     <div class="acts" style="margin:0"><button class="btn okb" type="submit">👍 Verificado</button><button class="btn danger" type="button" data-act="noAparece">No aparece en la cuenta</button></div></form>`:''}
@@ -509,6 +516,11 @@ document.addEventListener('click',async ev=>{
   else if(a==='yo')window.PLAM.menu();
   else if(a==='verSeg')verSeg(id);
   else if(a==='nuevaColab')formColab();
+  else if(a==='destinos')sheet(`<div class="head"><h2>Cuentas de destino</h2><button class="close" data-act="cerrar" type="button" aria-label="Cerrar">✕</button></div>
+   <p class="note">Son las opciones que eligen las chicas al subir un comprobante. Cuando tengan la cuenta de PLAM, dejá solo esa.</p>
+   <div class="list">${destinos.map(d=>`<div class="item" style="grid-template-columns:minmax(0,1fr) auto"><strong>${esc(d.nombre)}</strong><button class="btn ghost" data-act="delDest" data-id="${esc(d.id)}">Quitar</button></div>`).join('')||'<p class="note">Todavía no hay ninguna.</p>'}</div>
+   <form class="f" id="fDest" style="margin-top:12px"><label>Nueva cuenta<input name="n" required placeholder="Ej.: BROU de PLAM"></label><button class="btn" type="submit">Agregar</button></form>`,'form');
+  else if(a==='delDest'){const l=destinos.filter(d=>d.id!==id);await db.doc('ajustes/colab').set({destinos:l});destinos=l;toast('Cuenta quitada');$('[data-act="destinos"]').click()}
   else if(a==='verColab')verColab(id);
   else if(a==='noAparece'){const cid=openId,nota=(($('#fVerif')||{}).elements||{});sheet(`<div class="head"><h2>No aparece en la cuenta</h2><button class="close" data-act="cerrar" type="button" aria-label="Cerrar">✕</button></div><form class="f" id="fNoAp"><label>Comentario para el equipo<textarea name="n" required placeholder="Ej.: revisé el BROU hasta el 14/12 y no figura"></textarea></label><button class="btn danger" type="submit">Marcar como no aparece</button></form>`,'form');openId=cid}
   else if(a==='colabPend'){try{await db.collection('colab').doc(openId).update({estado:'pendiente',vA:'',vT:0,vNota:''});toast('Volvió a “por verificar”')}catch(e){err(e)}}
@@ -582,15 +594,20 @@ document.addEventListener('submit',async ev=>{
     $('#avTxt').value='';$('#avUrg').checked=false;$('#avCaso').value='';toast('Aviso enviado al equipo');
   }else if(f.id==='fColab'){
     const files=E.fotos?[...E.fotos.files].slice(0,4):[];if(!files.length){toast('Subí la foto o captura del comprobante');return}
-    const monto=Math.abs(+v('monto')||0);if(!monto){toast('Poné el monto');return}
+    const destino=(E.destino&&E.destino.value)||'';if(destinos.length&&!destino){toast('Elegí a qué cuenta llegó');return}
+    const monto=Math.abs(+v('monto')||0);
     const fotos=[];for(let k=0;k<files.length;k++){btn.textContent=`Subiendo ${k+1} de ${files.length}…`;try{fotos.push(await upload(files[k]))}catch(e){toast('No se pudo subir un archivo')}}
     if(!fotos.length){toast('No se pudo subir el comprobante. Probá de nuevo.');return}
-    await db.collection('colab').add({monto,fecha:v('fecha'),donante:v('donante'),medio:v('medio'),caso:v('caso'),nota:v('nota'),fotos,estado:'pendiente',t:Date.now(),a:me});
+    await db.collection('colab').add({monto,fecha:v('fecha')||today(),donante:v('donante'),destino,caso:v('caso'),nota:v('nota'),fotos,estado:'pendiente',t:Date.now(),a:me});
     cfiltro='pendiente';toast('Comprobante subido 💚');closeSheet();renderColab();
+  }else if(f.id==='fDest'){
+    const n=v('n').slice(0,60);if(!n)return;const l=[...destinos,{id:'d'+Date.now().toString(36),nombre:n}];
+    await db.doc('ajustes/colab').set({destinos:l});destinos=l;toast('Cuenta agregada');$('[data-act="destinos"]').click();
   }else if(f.id==='fVerif'){
-    const cid=openId,x=colabs.find(k=>k.id===cid);if(!x)return;let movId='';
+    const cid=openId,x0=colabs.find(k=>k.id===cid);if(!x0)return;let movId='';
+    const x={...x0,monto:Math.abs(+v('monto')||0)||x0.monto,donante:v('donante')||x0.donante};
     if(E.ingreso&&E.ingreso.checked&&E.cuenta){const r=await finCol('movs').add({tipo:'ingreso',monto:+x.monto||0,fecha:x.fecha||today(),concepto:'Colaboración'+(x.donante?' de '+x.donante:''),cat:'Donación',cuenta:v('cuenta'),prov:x.donante||'',caso:x.caso||'',comp:(x.fotos||[])[0]||'',link:'',a:me,t:Date.now(),colab:cid});movId=r.id}
-    await db.collection('colab').doc(cid).update({estado:'verificado',vA:me,vT:Date.now(),movId});
+    await db.collection('colab').doc(cid).update({estado:'verificado',vA:me,vT:Date.now(),movId,monto:+x.monto||0,donante:x.donante||''});
     toast(movId?'Verificado 👍 y registrado en Plata':'Verificado 👍');verColab(cid);
   }else if(f.id==='fNoAp'){
     const cid=openId;await db.collection('colab').doc(cid).update({estado:'noaparece',vA:me,vT:Date.now(),vNota:v('n')});toast('Marcado: no aparece');verColab(cid);
@@ -687,6 +704,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
   setInterval(()=>{checkRem();renderSync();if(tab==='agenda')renderAgenda()},30000);
   try{if(typeof Notification!=='undefined'&&Notification.permission==='default')$('#notifBar').hidden=false}catch(e){}
   db.doc('sync/estado').onSnapshot(s=>{syncE=s.exists?s.data():null;renderSync()},e=>{});
+  db.doc('ajustes/colab').onSnapshot(s=>{destinos=(s.exists&&s.data().destinos)||[];renderColab()},e=>{});
   db.collection('colab').orderBy('t','desc').limit(400).onSnapshot(s=>{colabs=s.docs.map(d=>({id:d.id,...d.data()}));renderColab();resolveNames();if(openId&&$('#sheet').classList.contains('on')&&$('#panel').dataset.view==='verColab')verColab(openId)},e=>{});
   db.collection('seguimientos').onSnapshot(s=>{segs=s.docs.map(d=>({id:d.id,...d.data()}));renderSeg();resolveNames();if(openId&&$('#sheet').classList.contains('on')&&$('#panel').dataset.view==='verSeg')verSeg(openId)},e=>{});
   db.collection('insumos').onSnapshot(s=>{insumos=s.docs.map(d=>({id:d.id,...d.data()}));renderIns();resolveNames()},e=>{});
