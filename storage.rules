@@ -1,0 +1,13 @@
+rules_version = '2';
+// Fotos de animales, insumos, capturas de seguimientos y comprobantes.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /fotos/{file} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.size < 15 * 1024 * 1024
+        && (request.resource.contentType.matches('image/.*') || request.resource.contentType == 'application/pdf');
+      allow update, delete: if false;
+    }
+  }
+}

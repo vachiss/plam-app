@@ -1,0 +1,42 @@
+name: Publicar PLAM en Firebase
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publicar
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - name: ¿Está la llave de Firebase?
+        id: llave
+        run: |
+          if [ -z "$SA" ]; then
+            echo "Falta el secreto FIREBASE_SERVICE_ACCOUNT en Settings → Secrets and variables → Actions. No se publica nada."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.llave.outputs.hay == 'si'
+      - uses: actions/setup-node@v4
+        if: steps.llave.outputs.hay == 'si'
+        with:
+          node-version: 22
+      - name: Instalar dependencias de las funciones
+        if: steps.llave.outputs.hay == 'si'
+        run: npm install --prefix functions --no-audit --no-fund
+      - name: Publicar (app, reglas, funciones)
+        if: steps.llave.outputs.hay == 'si'
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/plam-sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/plam-sa.json"
+          npx -y firebase-tools@latest deploy --project plam-5712f --non-interactive --force
+          rm -f "$RUNNER_TEMP/plam-sa.json"

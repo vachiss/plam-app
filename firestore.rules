@@ -1,0 +1,47 @@
+rules_version = '2';
+// Reglas de la base de datos de PLAM:
+// - Solo integrantes aprobadas (miembros/{uid}.activo == true) leen y escriben.
+// - La Plata (fin/...) solo la ven y la tocan las administradoras.
+// - Cada persona maneja su propio perfil, pero no puede aprobarse ni cambiarse el rol.
+// - La primera persona que configura la app (config/setup) queda como administradora.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function mePath() { return /databases/$(database)/documents/miembros/$(request.auth.uid); }
+    function member() { return signedIn() && exists(mePath()) && get(mePath()).data.activo == true; }
+    function admin() { return member() && get(mePath()).data.rol == 'admin'; }
+    function setupPath() { return /databases/$(database)/documents/config/setup; }
+
+    match /config/{d} {
+      allow read: if signedIn();
+      allow create: if d == 'setup' && signedIn() && request.resource.data.owner == request.auth.uid;
+      allow write: if d != 'setup' && admin();
+    }
+
+    match /miembros/{uid} {
+      allow read: if member() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && (
+        (request.resource.data.activo == false && request.resource.data.rol == 'integrante')
+        || (request.resource.data.activo == true && request.resource.data.rol == 'admin'
+            && !exists(setupPath())
+            && getAfter(setupPath()).data.owner == request.auth.uid)
+      );
+      allow update: if admin()
+        || (signedIn() && request.auth.uid == uid
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['activo', 'rol', 'email']));
+      allow delete: if admin();
+
+      match /privado/{d} {
+        allow read, write: if signedIn() && request.auth.uid == uid;
+      }
+    }
+
+    match /fin/{rest=**} {
+      allow read, write: if admin();
+    }
+
+    match /{col}/{rest=**} {
+      allow read, write: if member() && !(col in ['fin', 'miembros', 'config']);
+    }
+  }
+}

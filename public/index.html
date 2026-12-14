@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PLAM</title>
+<meta name="theme-color" content="#4b1d5e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PLAM">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cálida, práctica, de grupo de amigas que rescatan animales; app de uso diario.
+   IDEA: la libreta del refugio — fichas de casos, tablón de avisos, estante de insumos y caja.
+   PICTURE: cada pestaña abre directo en su lista viva; en Plata, el saldo disponible grande.
+   COLOUR and TYPE: ciruela (PLAM) dominante, lila pálido de soporte, girasol de acento; Fredoka + Nunito Sans.
+   LAYOUT: columna de app móvil centrada, barra inferior de pestañas, hojas que suben desde abajo. */
+:root{color-scheme:light dark;
+--bg:light-dark(#faf6fb,#170d1c);--card:light-dark(#fff,#241529);--ink:light-dark(#22152a,#f3eaf6);--mute:light-dark(#6d5a75,#b9a6c1);
+--plum:light-dark(#4b1d5e,#c58bdc);--plumbg:#4b1d5e;--lila:light-dark(#efe4f4,#33203b);--sun:#ffc23d;--line:light-dark(#e6d9ec,#3a2843);
+--red:light-dark(#c2361b,#ff8a70);--ok:light-dark(#227a4a,#7fd8a4)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{background:var(--plumbg);color:#fff;padding:14px max(4vw,16px) 16px}
+.top .row{max-width:760px;margin:auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{width:46px;height:46px;flex:none}
+.brand{flex:1}.brand h1{font-size:30px;letter-spacing:.02em}.brand p{margin:0;font-size:13px;opacity:.85}
+.live{font-size:13px;display:flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;background:#bbb}.dot.ok{background:#6ee69a;box-shadow:0 0 0 4px #6ee69a33}.dot.warn{background:var(--sun)}
+.weblinks{max-width:760px;margin:12px auto 0;display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.weblinks a{flex:none;color:#fff;text-decoration:none;font-size:14px;font-weight:600;border:1px solid #ffffff55;border-radius:99px;padding:7px 13px}
+.weblinks a.main{background:var(--sun);color:#2a1433;border-color:var(--sun)}
+main{max-width:760px;margin:auto;padding:16px max(4vw,16px) 110px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:safe center;gap:4px;overflow-x:auto;scrollbar-width:none;padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+.tabs button{flex:1 0 auto;min-width:72px;max-width:160px;border:0;background:none;border-radius:14px;min-height:52px;font-weight:800;font-size:14px;color:var(--mute);position:relative;padding:0 4px}
+.tabs button[aria-selected=true]{background:var(--lila);color:var(--plum)}
+.badge{position:absolute;top:4px;right:6px;background:var(--red);color:#fff;font-size:12px;border-radius:99px;padding:0 7px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;min-height:40px;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--plum);border-color:var(--plum);color:var(--bg)}
+.chip b{font-weight:800;margin-left:4px}.chip.alert:not([aria-pressed=true]){border-color:var(--red);color:var(--red)}
+.bar{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.search{flex:1 1 200px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 14px;min-height:46px;font-size:16px}
+.btn{border:0;border-radius:14px;padding:10px 16px;min-height:46px;font-weight:800;background:var(--plum);color:var(--bg);text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.btn.sun{background:var(--sun);color:#2a1433}.btn.ghost{background:var(--lila);color:var(--plum)}.btn.danger{background:var(--red);color:#fff}.btn.okb{background:var(--ok);color:var(--bg)}
+.list{display:grid;gap:12px}
+.case{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;text-align:left;width:100%}
+.ph{width:92px;height:92px;border-radius:12px;object-fit:cover;background:var(--lila);display:grid;place-items:center}
+.ph svg{width:44px;height:44px;fill:var(--plum);opacity:.45}
+.case h3{font-size:20px}.meta{color:var(--mute);font-size:14px;margin:2px 0 6px}
+.pill{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:2px 10px;color:#fff;white-space:nowrap}
+.warnpill{display:inline-block;font-size:13px;font-weight:800;border-radius:99px;padding:1px 9px;color:var(--red);border:1.5px solid var(--red);margin-left:6px;white-space:nowrap}
+.tag{font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;padding:0 6px;margin-left:6px;font-family:"Nunito Sans",sans-serif;font-weight:600}
+.upd{font-size:13px;color:var(--mute);margin-top:6px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.compose{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;margin-bottom:16px;display:grid;gap:10px}
+textarea,.f input,.f select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;font-size:16px;min-height:46px}
+textarea{min-height:76px;resize:vertical}
+.crow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.crow select{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:8px}
+.tog{display:flex;align-items:center;gap:6px;font-weight:600;min-height:44px}
+.tog input{width:20px;height:20px;accent-color:var(--red)}
+.aviso{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.aviso.urg{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.who{font-weight:800}.when{color:var(--mute);font-size:13px}
+.aviso p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ref{border:0;background:var(--lila);color:var(--plum);border-radius:99px;padding:4px 10px;font-size:13px;font-weight:800;margin-top:8px;min-height:32px}
+.x{border:0;background:none;color:var(--mute);font-size:13px;float:right;min-height:32px}
+.item{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 14px}
+.iph{width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--lila);display:grid;place-items:center}.iph svg{width:28px;height:28px;fill:var(--plum);opacity:.45}
+.item.low{border-color:var(--red)}
+.item .nm{border:0;background:none;text-align:left;padding:0}
+.item h3{font-size:18px}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:44px;height:44px;border-radius:12px;border:0;background:var(--lila);color:var(--plum);font-size:22px;font-weight:800}
+.qty{min-width:64px;text-align:center;font-family:Fredoka,sans-serif;font-size:24px;line-height:1}
+.qty small{display:block;font:600 12px "Nunito Sans",sans-serif;color:var(--mute)}
+.item.low .qty{color:var(--red)}
+.money{background:var(--plumbg);color:#fff;border-radius:22px;padding:18px;margin-bottom:14px}
+.money .big{font-family:Fredoka,sans-serif;font-size:clamp(34px,9vw,48px);line-height:1;margin:4px 0 12px;white-space:nowrap}
+.money .lab{font-size:14px;opacity:.85}
+.accts{display:grid;gap:6px}
+.acct{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #ffffff33;padding-top:6px;font-weight:600}
+.acct span:last-child,.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.kpi b{display:block;font-family:Fredoka,sans-serif;font-size:24px;font-weight:600;white-space:nowrap}
+.bars{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.brow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin-top:6px}
+.brow i{display:block;height:12px;border-radius:6px;background:var(--plum)}
+.mov{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:8px;text-align:left;width:100%}
+.mov .amt{font-family:Fredoka,sans-serif;font-size:19px;text-align:right;white-space:nowrap}
+.mov .amt.in{color:var(--ok)}.mov .amt.out{color:var(--red)}
+.slot{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.slot .hr{font-family:Fredoka,sans-serif;font-size:24px;line-height:1;white-space:nowrap}
+.slot.free{border-style:dashed;background:transparent}.slot.free .hr{color:var(--mute)}
+.slot.past{opacity:.5}.slot.urg{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}.slot.mine{border-color:var(--plum);border-width:2px}
+.slot.done .hr{color:var(--ok)}
+.slot .sa{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.slot .sa .btn{min-height:40px;padding:6px 12px;font-size:14px}
+@media(max-width:420px){.slot{grid-template-columns:58px minmax(0,1fr)}.slot .sa{grid-column:1/-1;justify-content:flex-start}.slot .hr{font-size:20px}}
+.seg-card{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;text-align:left;width:100%}
+.seg-card.alert{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.seg-card .ph{width:64px;height:64px}
+.seg-card h3{font-size:19px}
+.flags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.flag{font-size:12.5px;font-weight:800;border-radius:99px;padding:2px 9px;background:var(--lila);color:var(--plum);white-space:nowrap}
+.flag.r{background:var(--red);color:#fff}.flag.g{background:var(--ok);color:var(--bg)}
+.shots{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.shots a{display:block;width:72px;height:72px;border-radius:10px;overflow:hidden;background:var(--lila)}
+.shots img{width:100%;height:100%;object-fit:cover;display:block}
+#auth{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:max(6vh,24px) 18px}
+#auth[hidden]{display:none}
+.authbox{width:100%;max-width:420px;display:grid;gap:10px;text-align:left}
+.authbox .logo{width:64px;height:64px}.authbox h1{font-size:34px;color:var(--plum)}
+body.locked{overflow:hidden}
+#menu{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:15}
+#menu.on{display:flex}
+.top{padding-top:calc(14px + env(safe-area-inset-top))}
+.sheet{position:fixed;inset:0;background:#0008;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.panel{background:var(--card);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(22px + env(safe-area-inset-bottom))}
+.panel h2{font-size:26px;margin-bottom:6px}
+.hero{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:16px;background:var(--lila);margin:6px 0 10px;display:block}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:10px 0;font-size:15px}
+.facts dt{color:var(--mute)}.facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.box{border:1.5px solid var(--red);border-radius:14px;padding:10px 12px;margin:10px 0;display:grid;gap:8px}
+.box.done{border-color:var(--ok)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.hist{border-top:1px solid var(--line);margin-top:10px;padding-top:10px;font-size:14px}
+.hist li{margin-bottom:6px}.hist ul{padding-left:18px;margin:6px 0}
+.f{display:grid;gap:12px}.f label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg label{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);border-radius:12px;min-height:46px;font-weight:800}
+.seg input{accent-color:var(--plum)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.close{border:0;background:var(--lila);color:var(--plum);border-radius:99px;width:44px;height:44px;font-size:20px;flex:none}
+.toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:10;max-width:90vw;display:none}
+.note{font-size:13px;color:var(--mute);margin:4px 0 12px}
+h2.sec{font-size:20px;margin:18px 0 8px}
+@media(max-width:420px){.case{grid-template-columns:74px minmax(0,1fr)}.item{grid-template-columns:44px minmax(0,1fr) auto;gap:8px;padding-left:10px}.iph{width:44px;height:44px}.stepper button{width:40px}.qty{min-width:48px}.ph{width:74px;height:74px}.two{grid-template-columns:1fr}.tabs button{font-size:13px}.brow{grid-template-columns:minmax(0,7em) minmax(0,1fr) auto}}
+@media(prefers-reduced-motion:no-preference){.panel{animation:up .22s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.4}}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#ffc23d"/><g fill="#4b1d5e"><ellipse cx="24" cy="30" rx="9" ry="7.5"/><ellipse cx="14" cy="21" rx="3.6" ry="4.6"/><ellipse cx="20" cy="14.5" rx="3.6" ry="4.8"/><ellipse cx="28" cy="14.5" rx="3.6" ry="4.8"/><ellipse cx="34" cy="21" rx="3.6" ry="4.6"/></g></svg>
+    <div class="brand"><h1>PLAM</h1><p>Por Los Animales Maldonado · equipo</p></div>
+    <div class="live"><span class="dot" id="dot"></span><span id="status">Conectando…</span></div>
+    <button id="yo" data-act="yo" hidden style="border:1px solid #ffffff66;background:none;color:#fff;border-radius:99px;padding:6px 12px;min-height:40px;font-weight:700;font-size:14px"></button>
+  </div>
+  <nav class="weblinks" aria-label="Web de PLAM">
+    <a class="main" href="https://www.porlosanimalesmaldonado.org/" target="_blank" rel="noopener">Web de PLAM ↗</a>
+    <a href="https://www.porlosanimalesmaldonado.org/adopta" target="_blank" rel="noopener">Adoptá</a>
+    <a href="https://www.instagram.com/porlosanimales_maldonado/" target="_blank" rel="noopener">Instagram</a>
+    <a href="https://www.facebook.com/PorLosAnimalesMaldonado" target="_blank" rel="noopener">Facebook</a>
+  </nav>
+</header>
+
+<main>
+  <div id="rem" hidden style="position:sticky;top:8px;z-index:4;background:var(--sun);color:#2a1433;border-radius:16px;padding:12px 14px;margin-bottom:14px;box-shadow:0 6px 18px #0003">
+    <strong id="remTxt" style="display:block;margin-bottom:8px"></strong>
+    <div class="crow"><button class="btn" data-act="remOk">Sí, llego</button><button class="btn danger" data-act="remLib">No llego: liberar</button></div>
+  </div>
+  <div id="notifBar" class="note" hidden style="margin-top:0"><button class="btn ghost" data-act="notif" style="min-height:40px">🔔 Activar avisos en esta pantalla</button></div>
+  <section id="v-casos">
+    <p class="note" id="syncInfo" hidden style="margin:0 0 8px"></p>
+    <div class="chips" id="chips" role="toolbar" aria-label="Filtrar casos"></div>
+    <div class="bar">
+      <input class="search" id="q" type="search" placeholder="Buscar por nombre, zona, adoptante…" aria-label="Buscar casos">
+      <button class="btn sun" data-act="nuevo" id="btnNuevo">+ Caso</button>
+    </div>
+    <div class="list" id="list"><p class="empty">Cargando casos…</p></div>
+  </section>
+  <section id="v-avisos" hidden>
+    <form class="compose" id="compose">
+      <textarea id="avTxt" placeholder="Contale algo al equipo: un rescate nuevo, un turno, algo que hace falta…" aria-label="Nuevo aviso" required></textarea>
+      <div class="crow">
+        <select id="avCaso" aria-label="Vincular a un caso"><option value="">Sin caso vinculado</option></select>
+        <label class="tog"><input type="checkbox" id="avUrg"> Urgente</label>
+        <button class="btn" type="submit">Publicar</button>
+      </div>
+    </form>
+    <div id="feed"><p class="empty">Cargando avisos…</p></div>
+  </section>
+  <section id="v-agenda" hidden>
+    <div class="chips" id="dias" role="toolbar" aria-label="Elegir día"></div>
+    <div class="bar"><p class="note" style="flex:1 1 200px;margin:0">Reservá un horario para tu publicación. Si surge algo urgente, cargalo con “Urgente” y se avisa a todas.</p>
+      <button class="btn danger" data-act="urgente" id="btnUrg">+ Urgente</button></div>
+    <div class="list" id="slots"></div>
+  </section>
+  <section id="v-seguim" hidden>
+    <div class="chips" id="schips" role="toolbar" aria-label="Filtrar seguimientos"></div>
+    <div class="bar"><input class="search" id="sq" type="search" placeholder="Buscar animal o adoptante…" aria-label="Buscar adoptados"></div>
+    <div class="list" id="slist"><p class="empty">Cargando adoptados…</p></div>
+  </section>
+  <section id="v-colab" hidden>
+    <div id="csum"></div>
+    <div class="chips" id="cchips" role="toolbar" aria-label="Filtrar colaboraciones"></div>
+    <div class="bar"><input class="search" id="cq" type="search" placeholder="Buscar donante, monto o medio…" aria-label="Buscar colaboraciones">
+      <button class="btn sun" data-act="nuevaColab" id="btnColab">+ Comprobante</button></div>
+    <div class="list" id="clist"><p class="empty">Cargando colaboraciones…</p></div>
+  </section>
+  <section id="v-insumos" hidden>
+    <div class="chips" id="ichips" role="toolbar" aria-label="Filtrar insumos"></div>
+    <div class="bar">
+      <input class="search" id="iq" type="search" placeholder="Buscar insumo o veterinaria…" aria-label="Buscar insumos">
+      <button class="btn sun" data-act="nuevoIns" id="btnIns">+ Insumo</button>
+    </div>
+    <div class="list" id="ilist"><p class="empty">Cargando insumos…</p></div>
+  </section>
+  <section id="v-plata" hidden>
+    <div id="plata"></div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="casos">Casos</button>
+  <button role="tab" aria-selected="false" data-tab="avisos">Avisos<span class="badge" id="badge" hidden></span></button>
+  <button role="tab" aria-selected="false" data-tab="agenda">Agenda</button>
+  <button role="tab" aria-selected="false" data-tab="seguim">Seguimientos</button>
+  <button role="tab" aria-selected="false" data-tab="colab">Colaboraciones</button>
+  <button role="tab" aria-selected="false" data-tab="insumos">Insumos</button>
+  <button role="tab" aria-selected="false" data-tab="plata" id="tabPlata" hidden>Plata</button>
+</nav>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="panel" id="panel"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div id="menu" role="dialog" aria-modal="true"></div>
+<div id="auth"><div class="authbox"><p class="note">Cargando PLAM…</p></div></div>
+<script type="module" src="/js/fb.js"></script>
+
+
+</body>
+</html>
