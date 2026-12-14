@@ -35,7 +35,7 @@ const okSeg=id=>id&&/^[\w.~:@+-]{1,200}$/.test(id)&&id!=='.'&&id!=='..';
 function formNombre(first){
   sheet(`<div class="head"><h2>${first?'¡Hola! ¿Cómo te llamamos?':'Tu nombre en PLAM'}</h2>${first?'':'<button class="close" data-act="cerrar" type="button" aria-label="Cerrar">✕</button>'}</div>
   <p class="note">Así te van a ver las demás en los casos, avisos, la agenda y los insumos.</p>
-  <form class="f" id="fNombre"><label>Nombre<input name="n" required maxlength="40" value="${esc(nm(me))}" placeholder="Ej.: Vachis"></label>
+  <form class="f" id="fNombre"><label>Nombre<input name="n" required maxlength="40" value="${esc(nm(me))}" placeholder="Ej.: Ana"></label>
   <button class="btn" type="submit">Guardar</button></form>`,'form');
 }
 function renderYo(){const b=$('#yo');if(!b)return;b.hidden=!me;b.textContent='👤 '+(nm(me)||'Mi perfil')}
