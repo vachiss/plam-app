@@ -104,7 +104,7 @@ function seguimiento(c){
   const it=[];
   (c.hist||[]).forEach(h=>it.push({t:h.t,i:'📝',txt:h.txt,a:h.a,an:h.aName}));
   avisos.filter(a=>a.caso===c.id).forEach(a=>it.push({t:a.t,i:a.urg?'🚨':'💬',txt:'Aviso: '+a.txt,a:a.a,an:a.aName}));
-  turnos.filter(x=>x.caso===c.id).forEach(x=>it.push({t:x.t,i:'📅',txt:`Publicación agendada ${fdate(x.fecha)} ${x.hora}${x.txt?' — '+x.txt:''}${x.estado==='publicado'?' ✓ publicada':''}`,a:x.a,an:x.aName}));
+  turnos.filter(x=>x.caso===c.id).forEach(x=>it.push({t:x.t,i:'📅',txt:`Publicación agendada ${fdate(x.fecha)} ${x.hora}${x.txt?' — '+x.txt:''}${turnoPub(x)?' ✓ publicada':''}`,a:x.a,an:x.aName}));
   evs.filter(e=>e.caso===c.id).forEach(e=>it.push({t:e.t,i:'📦',txt:e.txt,a:e.a,an:e.aName}));
   colabs.filter(x=>x.caso===c.id).forEach(x=>it.push({t:x.t,i:'💚',txt:`Colaboración ${money(x.monto)}${x.donante?' de '+x.donante:''} (${(CEST[x.estado||'pendiente']||{}).l||''})`,a:x.a,an:x.aName}));
   segs.filter(x=>x.caso===c.id).forEach(x=>it.push({t:x.t,i:STIP[x.tipo]?STIP[x.tipo].i:'📝',txt:'Seguimiento ('+fdate(x.fecha)+'): '+x.txt,a:x.a,an:x.aName}));
@@ -177,6 +177,9 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number),x=new Date(y,m-1,d+n
 const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
 const mins=h=>{const[a,b]=String(h).split(':').map(Number);return a*60+b};
 const turnoId=(f,h)=>f+'_'+h.replace(':','');
+const turnoPub=r=>r.estado!=='nopub'&&(r.estado==='publicado'||r.fecha<today()||(r.fecha===today()&&mins(r.hora)<mins(nowHM())));
+const npPill=r=>r.estado==='nopub'?' <span class="pill" style="background:var(--red)">No se publicó</span>':'';
+const npBtn=r=>!canWrite?'':r.estado==='nopub'?`<button class="btn ghost" data-act="sipub" data-id="${esc(r.id)}">Sí se publicó</button>`:r.estado!=='publicado'?`<button class="btn ghost" data-act="nopub" data-id="${esc(r.id)}">No lo publiqué</button>`:'';
 function diaLabel(s,i){if(i===0)return'Hoy';if(i===1)return'Mañana';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('es-UY',{weekday:'short',day:'numeric'})}
 function renderAgenda(){
   const t0=today();if(dia!=='hist'&&(!dia||dia<t0))dia=addDays(t0,1);
@@ -186,9 +189,9 @@ function renderAgenda(){
   if(dia==='hist'){
     const byD={};pas.forEach(x=>(byD[x.fecha]=byD[x.fecha]||[]).push(x));
     const ds=Object.keys(byD).sort().reverse();
-    $('#slots').innerHTML=ds.length?ds.map(d=>`<h2 class="sec" style="margin-top:8px">${esc(new Date(d+'T12:00').toLocaleDateString('es-UY',{weekday:'long',day:'numeric',month:'long'}))}</h2>`+byD[d].sort((a,b)=>a.hora.localeCompare(b.hora)).map(r=>{const c=r.caso&&casos.find(x=>x.id===r.caso),pub=r.estado==='publicado';
-      return`<div class="slot ${pub?'done':'past'} ${r.urg?'urg':''}"><span class="hr">${esc(r.hora)}</span><div><strong>${esc(who(r.a,r.aName))}</strong> ${pub?'<span class="pill" style="background:var(--ok)">Publicado</span>':'<span class="pill" style="background:#6b6170">Sin marcar como publicado</span>'}${r.urg?' <span class="pill" style="background:var(--red)">Urgente</span>':''}
-      <div class="meta" style="margin:2px 0 0">${c?`<button class="ref" style="margin:0" data-act="ver" data-id="${esc(c.id)}">🐾 ${esc(c.nombre||'Caso')}</button> `:''}${esc(r.txt||'')}</div></div><span class="sa"></span></div>`}).join('')).join('')
+    $('#slots').innerHTML=ds.length?ds.map(d=>`<h2 class="sec" style="margin-top:8px">${esc(new Date(d+'T12:00').toLocaleDateString('es-UY',{weekday:'long',day:'numeric',month:'long'}))}</h2>`+byD[d].sort((a,b)=>a.hora.localeCompare(b.hora)).map(r=>{const c=r.caso&&casos.find(x=>x.id===r.caso),pub=turnoPub(r);
+      return`<div class="slot ${pub?'done':'past'} ${r.urg?'urg':''}"><span class="hr">${esc(r.hora)}</span><div><strong>${esc(who(r.a,r.aName))}</strong> ${pub?'<span class="pill" style="background:var(--ok)">Publicado</span>':''}${npPill(r)}${r.urg?' <span class="pill" style="background:var(--red)">Urgente</span>':''}
+      <div class="meta" style="margin:2px 0 0">${c?`<button class="ref" style="margin:0" data-act="ver" data-id="${esc(c.id)}">🐾 ${esc(c.nombre||'Caso')}</button> `:''}${esc(r.txt||'')}</div></div><span class="sa">${npBtn(r)}</span></div>`}).join('')).join('')
       :'<p class="empty">Todavía no hay publicaciones anteriores. Acá vas a ver todo lo que se fue publicando, día por día.</p>';
     $('#btnUrg').hidden=!canWrite;return;
   }
@@ -198,11 +201,11 @@ function renderAgenda(){
   $('#slots').innerHTML=horas.map(h=>{
     const r=del.find(x=>x.hora===h);
     if(!r)return`<div class="slot free ${pasado(h)?'past':''}"><span class="hr">${h}</span><span class="meta" style="margin:0">Libre</span><span class="sa">${canWrite&&!pasado(h)?`<button class="btn ghost" data-act="reservar" data-h="${h}">Reservar</button>`:''}</span></div>`;
-    const c=r.caso&&casos.find(x=>x.id===r.caso),mio=r.a&&r.a===me,pub=r.estado==='publicado';
+    const c=r.caso&&casos.find(x=>x.id===r.caso),mio=r.a&&r.a===me,pub=turnoPub(r);
     return`<div class="slot ${r.urg?'urg':''} ${mio?'mine':''} ${pub?'done':''}"><span class="hr">${h}</span>
-     <div><strong>${esc(who(r.a,r.aName))}</strong>${r.urg?' <span class="pill" style="background:var(--red)">Urgente</span>':''}${pub?' <span class="pill" style="background:var(--ok)">Publicado</span>':''}${r.ejemplo?'<span class="tag">ejemplo</span>':''}
+     <div><strong>${esc(who(r.a,r.aName))}</strong>${r.urg?' <span class="pill" style="background:var(--red)">Urgente</span>':''}${pub?' <span class="pill" style="background:var(--ok)">Publicado</span>':''}${npPill(r)}${r.ejemplo?'<span class="tag">ejemplo</span>':''}
      <div class="meta" style="margin:2px 0 0">${c?`<button class="ref" style="margin:0" data-act="ver" data-id="${esc(c.id)}">🐾 ${esc(c.nombre||'Caso')}</button> `:''}${esc(r.txt||'')}</div></div>
-     <span class="sa">${canWrite&&!pub?`<button class="btn okb" data-act="publicado" data-id="${esc(r.id)}">Ya publiqué</button><button class="btn ghost" data-act="liberar" data-id="${esc(r.id)}">Liberar</button>`:''}</span></div>`}).join('');
+     <span class="sa">${canWrite&&!pub?`<button class="btn okb" data-act="publicado" data-id="${esc(r.id)}">Ya publiqué</button><button class="btn ghost" data-act="liberar" data-id="${esc(r.id)}">Liberar</button>`:''}${pasado(h)?npBtn(r):''}</span></div>`}).join('');
   $('#btnUrg').hidden=!canWrite;
 }
 const remKey=r=>'plam-rem-'+r.id;
@@ -539,6 +542,7 @@ document.addEventListener('click',async ev=>{
   else if(a==='reservar')formTurno(t.dataset.h,false);
   else if(a==='urgente'){if(dia==='hist'){dia=today();renderAgenda()}formTurno(dia===today()?nowHM():'',true)}
   else if(a==='publicado'){t.disabled=true;try{await db.collection('turnos').doc(id).update({estado:'publicado',pt:Date.now()});toast('¡Bien! Marcado como publicado')}catch(e){err(e);t.disabled=false}}
+  else if(a==='nopub'||a==='sipub'){t.disabled=true;try{await db.collection('turnos').doc(id).update(a==='nopub'?{estado:'nopub',nT:Date.now(),nA:me}:{estado:'publicado',pt:Date.now()});toast(a==='nopub'?'Anotado: no se publicó':'Marcado como publicado')}catch(e){err(e);t.disabled=false}}
   else if(a==='liberar'){if(t.dataset.ok){const r=turnos.find(x=>x.id===id);try{await db.collection('turnos').doc(id).delete();
     if(r){try{await postAviso(`🔓 Se liberó el horario de las ${r.hora} del ${r.fecha===today()?'día de hoy':fdate(r.fecha)}. ¿Alguien lo quiere tomar?`,false,'','liberado')}catch(e){}}
     toast('Horario liberado y avisado al equipo')}catch(e){err(e)}}else{t.dataset.ok='1';t.textContent='¿Seguro? Tocá de nuevo'}}
